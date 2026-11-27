@@ -1,0 +1,31 @@
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: rcxos-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rcxos
+      POSTGRES_USER: rcxos
+      POSTGRES_PASSWORD: rcxos_dev_only
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - rcxos_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rcxos -d rcxos"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  cdn:
+    image: nginx:alpine
+    container_name: rcxos-cdn
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:80"
+    volumes:
+      - "C:/RCXLight/RCXOS-data/public:/usr/share/nginx/html:ro"
+
+volumes:
+  rcxos_postgres_data:

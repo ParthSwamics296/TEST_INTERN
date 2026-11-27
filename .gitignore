@@ -1,0 +1,64 @@
+# Dependencies
+node_modules/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+!.env.api.example
+!.env.web.example
+
+# Build output
+.next/
+dist/
+build/
+coverage/
+out/
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Generated Prisma client
+/apps/api/src/generated/prisma/
+/apps/api/generated/prisma/
+
+# Local logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# Environment-specific files
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+
+# Test artifacts
+playwright-report/
+test-results/
+
+# Temporary files
+.tmp/
+temp/
+
+# Local coding-agent skill installations
+/apps/api/.agents/skills/
+/apps/api/.claude/skills/
+/apps/api/.windsurf/skills/
+
+# Data files, uploads, and receipts (Never commit data)
+uploads/
+**/uploads/
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.sqlite
+*.sqlite3
+*.db
+*.sql
+!apps/api/prisma/migrations/**/*.sql
+*.dump

@@ -1,0 +1,86 @@
+services:
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: rcxos-api
+    restart: unless-stopped
+
+    env_file:
+      - apps/api/.env
+
+    volumes:
+      - /var/data/rcxos/uploads:/var/data/rcxos/uploads
+
+    expose:
+      - "3001"
+
+    networks:
+      - rcxlight-network
+
+    # rcxos-db is started separately via vps/postgres/docker-compose.yml
+    # Both share rcxlight-network so this container is reachable by hostname
+    external_links:
+      - rcxos-db
+
+    labels:
+      - "traefik.enable=true"
+
+      # API router — higher priority, matches /api/* first
+      - "traefik.http.routers.rcxos-api.rule=Host(`ops.rcxlight.com`) && PathPrefix(`/api/`)"
+      - "traefik.http.routers.rcxos-api.entrypoints=websecure"
+      - "traefik.http.routers.rcxos-api.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.rcxos-api.priority=10"
+      - "traefik.http.services.rcxos-api.loadbalancer.server.port=3001"
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: rcxos-web
+    restart: unless-stopped
+
+    env_file:
+      - apps/web/.env.local
+
+    environment:
+      - INTERNAL_API_URL=http://rcxos-api:3001
+      - BACKEND_URL=http://rcxos-api:3001
+      - EXPENSE_UPLOAD_DIR=/var/data/rcxos/uploads/expenses
+      - EMPLOYEE_UPLOAD_DIR=/var/data/rcxos/uploads
+
+    volumes:
+      - /var/data/rcxos/uploads:/var/data/rcxos/uploads
+
+    expose:
+      - "3000"
+
+    networks:
+      - rcxlight-network
+
+    depends_on:
+      api:
+        condition: service_healthy
+
+    labels:
+      - "traefik.enable=true"
+
+      # Web router — catch-all for ops.rcxlight.com
+      - "traefik.http.routers.rcxos-web.rule=Host(`ops.rcxlight.com`)"
+      - "traefik.http.routers.rcxos-web.entrypoints=websecure"
+      - "traefik.http.routers.rcxos-web.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.rcxos-web.priority=1"
+      - "traefik.http.services.rcxos-web.loadbalancer.server.port=3000"
+
+networks:
+  rcxlight-network:
+    name: rcxlight-network
+    external: true

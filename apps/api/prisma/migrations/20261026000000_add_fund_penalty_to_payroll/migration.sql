@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "PayrollRecord" ADD COLUMN IF NOT EXISTS "fundPenalty" DECIMAL(12,2) NOT NULL DEFAULT 0;

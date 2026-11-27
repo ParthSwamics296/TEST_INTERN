@@ -1,0 +1,28 @@
+node_modules
+.git
+.gitignore
+*.log
+.env
+.env.local
+.env.*.local
+
+# Next.js
+apps/web/.next
+apps/web/out
+
+# NestJS
+apps/api/dist
+apps/api/node_modules
+
+# Dev artifacts
+coverage
+.agents
+.claude
+.windsurf
+docs
+vps
+scripts
+
+# Windows-specific
+Thumbs.db
+desktop.ini

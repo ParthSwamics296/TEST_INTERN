@@ -1,0 +1,1346 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Employee {
+  id             String @id @default(uuid()) @db.Uuid
+  employeeNumber Int    @unique @default(autoincrement())
+
+  name             String  @db.VarChar(150)
+  role             String? @db.VarChar(100)
+  personalNumber   String? @db.VarChar(30)
+  photo            Json?
+  currentAddress   String?
+  permanentAddress String?
+
+  jobType         String? @db.VarChar(50)
+  status          String  @default("Working") @db.VarChar(30)
+  insuranceStatus String? @db.VarChar(30)
+  employeeRating  Int?
+
+  documents     Json?
+  accountNumber String? @db.VarChar(50)
+  ifscCode      String? @db.VarChar(11)
+  aadhaarNumber String? @db.VarChar(12)
+
+  joiningDate  DateTime? @db.Date
+  idExpiryDate DateTime? @db.Date
+  dateOfBirth  DateTime? @db.Date
+  bloodGroup   String?   @db.VarChar(3)
+
+  personalEmail    String?   @db.VarChar(254)
+  officialEmail    String?   @db.VarChar(254)
+  officialContact  String?   @db.VarChar(30)
+  emergencyContact String?   @db.VarChar(30)
+  leavingDate      DateTime? @db.Date
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  files EmployeeFile[]
+  userAccount UserAccount?
+  projectMembers ProjectMember[]
+  creditsReceived          CreditRecord[]        @relation("CreditFromEmployee")
+  expensesPaid ExpenseRecord[] @relation("ExpensePaidBy")
+  expensesReceived ExpenseRecord[] @relation("ExpenseRecipient")
+  expenseOpeningBalance EmployeeOpeningBalance?
+  salaryProfile EmployeeSalaryProfile?
+  salaryRecords SalaryRecord[]
+  payrollRecords PayrollRecord[]
+  wageProfile EmployeeWageProfile?
+  dailyWageEntries DailyWageEntry[]
+  wageRecords WageRecord[]
+
+  @@index([name])
+  @@index([status, deletedAt])
+  @@index([role])
+  @@index([joiningDate])
+}
+
+enum EmployeeFileCategory {
+  PHOTO
+  ID_CARD
+  DOCUMENT
+}
+
+model EmployeeFile {
+  id           String               @id @default(uuid()) @db.Uuid
+  employeeId   String               @db.Uuid
+  category     EmployeeFileCategory
+  isCurrent    Boolean              @default(false)
+  storageKey   String               @unique @db.VarChar(500)
+  originalName String               @db.VarChar(255)
+  mimeType     String               @db.VarChar(100)
+  sizeBytes    Int
+  createdAt    DateTime             @default(now())
+  deletedAt    DateTime?
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([employeeId, category, deletedAt])
+  @@index([createdAt])
+}
+
+model UserAccount {
+  id                  String    @id @default(uuid()) @db.Uuid
+  employeeId          String?   @unique @db.Uuid
+  loginCode           String    @unique @db.VarChar(8)
+  displayName         String?   @db.VarChar(150)
+  passwordHash        String    @db.VarChar(255)
+  isActive            Boolean   @default(true)
+  mustChangePassword  Boolean   @default(true)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  passwordChangedAt   DateTime?
+  lastLoginAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  employee Employee?  @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  roles    UserRole[]
+  sessions AuthSession[]
+  auditLogs AuditLog[]
+
+  leadSourcesCreated       LeadSource[]           @relation("LeadSourceCreatedBy")
+  leadSourcesUpdated       LeadSource[]           @relation("LeadSourceUpdatedBy")
+
+  leadsCreated             Lead[]                 @relation("LeadCreatedBy")
+  leadsUpdated             Lead[]                 @relation("LeadUpdatedBy")
+  leadsDeleted             Lead[]                 @relation("LeadDeletedBy")
+
+  leadSubmissionsReceived  LeadSubmission[]       @relation("LeadSubmissionReceivedBy")
+  leadActivitiesCreated    LeadActivity[]         @relation("LeadActivityCreatedBy")
+
+  leadManagementAssigned   LeadManagement[]      @relation("LeadManagementAssignee")
+  leadManagementCreated    LeadManagement[]      @relation("LeadManagementCreatedBy")
+  leadManagementUpdated    LeadManagement[]      @relation("LeadManagementUpdatedBy")
+
+  contactsCreated          Contact[]              @relation("ContactCreatedBy")
+  contactsUpdated          Contact[]              @relation("ContactUpdatedBy")
+
+  leadContactsCreated      LeadContact[]          @relation("LeadContactCreatedBy")
+
+  leadFilesUploaded        LeadFile[]             @relation("LeadFileUploadedBy")
+  leadFilesArchived        LeadFile[]             @relation("LeadFileArchivedBy")
+
+  followUpsAssigned        LeadFollowUp[]         @relation("FollowUpAssignee")
+  followUpsCreated         LeadFollowUp[]         @relation("FollowUpCreatedBy")
+  followUpsUpdated         LeadFollowUp[]         @relation("FollowUpUpdatedBy")
+  followUpsCompleted       LeadFollowUp[]         @relation("FollowUpCompletedBy")
+
+  meetingsOrganized        LeadMeeting[]           @relation("MeetingOrganizer")
+  meetingInvitations       LeadMeetingAttendee[]   @relation("MeetingAttendeeAccount")
+  meetingInvitationsSent   LeadMeetingAttendee[]   @relation("MeetingAttendeeInvitedBy")
+
+  clientsCreated           Client[]                @relation("ClientCreatedBy")
+  clientsUpdated           Client[]                @relation("ClientUpdatedBy")
+  clientFilesUploaded      ClientFile[]            @relation("ClientFileUploadedBy")
+
+  projectsCreated          Project[]               @relation("ProjectCreatedBy")
+  projectsUpdated          Project[]               @relation("ProjectUpdatedBy")
+  projectFilesUploaded     ProjectFile[]           @relation("ProjectFileUploadedBy")
+  projectFilesDeleted      ProjectFile[]           @relation("ProjectFileDeletedBy")
+  projectActivitiesCreated ProjectActivity[]       @relation("ProjectActivityCreatedBy")
+  expensesMarked           ExpenseRecord[]         @relation("ExpenseMarkedBy")
+  expensesApproved         ExpenseRecord[]         @relation("ExpenseApprovedBy")
+  expensesCreated          ExpenseRecord[]         @relation("ExpenseCreatedBy")
+  expenseApprovalLogs      ExpenseApprovalLog[]    @relation("ExpenseLogActor")
+  salaryRecordsCreated     SalaryRecord[]          @relation("SalaryRecordCreatedBy")
+  payrollRecordsCreated    PayrollRecord[]         @relation("PayrollRecordCreatedBy")
+  budgetariesCreated       LeadBudgetary[]         @relation("LeadBudgetaryCreatedBy")
+  budgetariesArchived      LeadBudgetary[]         @relation("LeadBudgetaryArchivedBy")
+  dailyWagesCreated        DailyWageEntry[]        @relation("DailyWageCreatedBy")
+  wageRecordsCreated       WageRecord[]            @relation("WageRecordCreatedBy")
+  periodicBillsCreated     PeriodicBill[]          @relation("PeriodicBillCreatedBy")
+  periodicBillRecordsCreated PeriodicBillRecord[]  @relation("PeriodicBillRecordCreatedBy")
+  creditsCreated           CreditRecord[]          @relation("CreditCreatedBy")
+  creditRecordLogs         CreditRecordLog[]       @relation("CreditLogActor")
+
+  @@index([isActive])
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String           @unique @db.VarChar(80)
+  description String?          @db.VarChar(255)
+  systemKey   String?          @unique @db.VarChar(40)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique @db.VarChar(120)
+  description String?          @db.VarChar(255)
+
+  roles RolePermission[]
+}
+
+model UserRole {
+  userAccountId String   @db.Uuid
+  roleId        String   @db.Uuid
+  assignedAt    DateTime @default(now())
+
+  userAccount UserAccount @relation(fields: [userAccountId], references: [id], onDelete: Cascade)
+  role        Role        @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userAccountId, roleId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  roleId       String @db.Uuid
+  permissionId String @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model AuthSession {
+  id            String    @id @default(uuid()) @db.Uuid
+  userAccountId String    @db.Uuid
+  tokenHash     String    @unique @db.Char(64)
+  createdAt     DateTime  @default(now())
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  lastSeenAt    DateTime?
+  ipAddress     String?   @db.VarChar(45)
+  userAgent     String?   @db.VarChar(500)
+
+  userAccount UserAccount @relation(fields: [userAccountId], references: [id], onDelete: Cascade)
+
+  @@index([userAccountId, expiresAt])
+  @@index([expiresAt])
+}
+
+
+model AuditLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  actorAccountId String?  @db.Uuid
+  action        String   @db.VarChar(100)
+  targetType    String?  @db.VarChar(80)
+  targetId      String?  @db.VarChar(255)
+  outcome       String   @default("SUCCESS") @db.VarChar(20)
+  summary       String   @db.VarChar(500)
+  metadata      Json?
+  ipAddress     String?  @db.VarChar(45)
+  userAgent     String?  @db.VarChar(500)
+  createdAt     DateTime @default(now())
+
+  actor UserAccount? @relation(fields: [actorAccountId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorAccountId, createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId, createdAt])
+  @@index([outcome, createdAt])
+}
+
+enum LeadSourceType {
+  CAMPAIGN
+  OUTREACH
+  REFERRAL
+  WEBSITE
+  INBOUND
+  WHATSAPP
+  OTHER
+}
+
+enum LeadSourcePlatform {
+  META
+  GOOGLE
+  MANUAL
+  WEBSITE
+  PHONE
+  WHATSAPP
+  OTHER
+}
+
+enum LeadSourceStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum LeadStatus {
+  NEW
+  CONTACT_PENDING
+  CONTACTED
+  CALL_NOT_RECEIVED
+  RESPONDED
+  QUALIFIED
+  NOT_QUALIFIED
+  PROFILE_SENT
+  SITE_VISIT
+  QUOTATION_SENT
+  NEGOTIATION
+  WON
+  LOST
+  ON_HOLD
+}
+
+enum LeadActivityType {
+  LEAD_CREATED
+  SUBMISSION_RECEIVED
+  NOTE_ADDED
+  CALL_ATTEMPTED
+  CALL_NOT_RECEIVED
+  RESPONSE_RECEIVED
+  STATUS_CHANGED
+  DETAILS_UPDATED
+  CONTACT_ADDED
+  CONTACT_UPDATED
+  ASSIGNMENT_CHANGED
+  FOLLOW_UP_CREATED
+  FOLLOW_UP_RESCHEDULED
+  FOLLOW_UP_COMPLETED
+  FOLLOW_UP_CANCELLED
+  PROFILE_SENT
+  SITE_VISIT_SCHEDULED
+  SITE_VISIT_COMPLETED
+  QUOTATION_SENT
+  MEETING_CREATED
+  MEETING_UPDATED
+  MEETING_CANCELLED
+  FILE_UPLOADED
+  FILE_ARCHIVED
+  OTHER
+}
+
+enum LeadFollowUpStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum LeadMeetingStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum MeetingInvitationStatus {
+  INVITED
+  ACCEPTED
+  DECLINED
+  TENTATIVE
+}
+
+enum LeadContactRole {
+  PRIMARY
+  CLIENT
+  BUILDING_OWNER
+  EVENT_PLANNER
+  CONTRACTOR
+  OTHER
+}
+
+model LeadSource {
+  id                   String             @id @default(uuid()) @db.Uuid
+  code                 String             @unique @db.VarChar(100)
+  name                 String             @db.VarChar(200)
+  type                 LeadSourceType
+  platform             LeadSourcePlatform @default(MANUAL)
+  externalId           String?            @db.VarChar(255)
+  description          String?
+  status               LeadSourceStatus   @default(ACTIVE)
+  startsAt             DateTime?
+  endsAt               DateTime?
+
+  createdAt            DateTime           @default(now())
+  createdByAccountId   String?            @db.Uuid
+  updatedAt            DateTime           @updatedAt
+  updatedByAccountId   String?            @db.Uuid
+  deletedAt            DateTime?
+  deletedByAccountId   String?            @db.Uuid
+
+  createdBy            UserAccount?       @relation("LeadSourceCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+  updatedBy            UserAccount?       @relation("LeadSourceUpdatedBy", fields: [updatedByAccountId], references: [id], onDelete: SetNull)
+
+  leads                Lead[]
+  submissions          LeadSubmission[]
+
+  @@unique([platform, externalId])
+  @@index([type, status])
+  @@index([name])
+}
+
+model Lead {
+  id                   String      @id @default(uuid()) @db.Uuid
+  sourceId             String?     @db.Uuid
+  status               LeadStatus  @default(NEW)
+
+  // Current editable business information
+  name                 String      @db.VarChar(200)
+  phone                String?     @db.VarChar(40)
+  email                String?     @db.VarChar(254)
+  city                 String?     @db.VarChar(120)
+  state                String?     @db.VarChar(120)
+  address              String?
+
+  eventType            String?     @db.VarChar(120)
+  eventTiming          String?     @db.VarChar(255)
+  eventDate            DateTime?   @db.Date
+  eventDurationDays    Int?
+  budgetMin            Decimal?    @db.Decimal(14, 2)
+  budgetMax            Decimal?    @db.Decimal(14, 2)
+  buildingSize         String?     @db.VarChar(120)
+  buildingLocation     String?
+  area                 Decimal?    @db.Decimal(14, 2)
+  areaUnit             String?     @db.VarChar(30)
+  summaryNote          String?
+
+  installationType     String?     @db.VarChar(120)
+  lightingTypes        String[]    @default([])
+
+  profileSentAt        DateTime?
+  siteVisitAt          DateTime?
+  siteVisitByAccountId String?     @db.Uuid
+
+  // Current-state lifecycle metadata
+  createdAt            DateTime    @default(now())
+  createdByAccountId   String?     @db.Uuid
+  updatedAt            DateTime    @updatedAt
+  updatedByAccountId   String?     @db.Uuid
+  deletedAt            DateTime?
+  deletedByAccountId   String?     @db.Uuid
+
+  source               LeadSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  createdBy            UserAccount? @relation("LeadCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+  updatedBy            UserAccount? @relation("LeadUpdatedBy", fields: [updatedByAccountId], references: [id], onDelete: SetNull)
+  deletedBy            UserAccount? @relation("LeadDeletedBy", fields: [deletedByAccountId], references: [id], onDelete: SetNull)
+
+  submissions          LeadSubmission[]
+  activities           LeadActivity[]
+  management           LeadManagement?
+  contacts             LeadContact[]
+  files                LeadFile[]
+  followUps             LeadFollowUp[]
+  meetings              LeadMeeting[]
+  projects              Project[]
+  budgetaries           LeadBudgetary[]
+
+  @@index([sourceId, status, createdAt])
+  @@index([status, updatedAt])
+  @@index([phone])
+  @@index([email])
+  @@index([city, eventDate])
+  @@index([deletedAt])
+}
+
+model LeadSubmission {
+  id                   String      @id @default(uuid()) @db.Uuid
+  leadId               String      @db.Uuid
+  sourceId             String?     @db.Uuid
+
+  // Identity of the originating platform record
+  provider             String      @db.VarChar(80)
+  externalLeadId       String?     @db.VarChar(255)
+  submittedAt          DateTime?
+  receivedAt           DateTime    @default(now())
+
+  // Exact incoming form data, retained as originally received
+  rawPayload           Json
+
+  // Optional snapshots for convenient querying
+  submittedName        String?     @db.VarChar(200)
+  submittedPhone       String?     @db.VarChar(40)
+  submittedEmail       String?     @db.VarChar(254)
+
+  createdAt            DateTime    @default(now())
+  receivedByAccountId  String?     @db.Uuid
+
+  lead                 Lead        @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  source               LeadSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  receivedBy           UserAccount? @relation("LeadSubmissionReceivedBy", fields: [receivedByAccountId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, externalLeadId])
+  @@index([leadId, receivedAt])
+  @@index([sourceId, submittedAt])
+}
+
+model LeadActivity {
+  id                   String           @id @default(uuid()) @db.Uuid
+  leadId               String           @db.Uuid
+  type                 LeadActivityType
+  occurredAt           DateTime         @default(now())
+  note                 String?
+  previousStatus       LeadStatus?
+  newStatus            LeadStatus?
+  metadata             Json?
+
+  createdAt            DateTime         @default(now())
+  createdByAccountId   String?          @db.Uuid
+
+  lead                 Lead             @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  createdBy            UserAccount?     @relation("LeadActivityCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, occurredAt])
+  @@index([type, occurredAt])
+  @@index([createdByAccountId, occurredAt])
+}
+
+model LeadManagement {
+  id                   String       @id @default(uuid()) @db.Uuid
+  leadId               String       @unique @db.Uuid
+
+  // Both are optional and empty by default.
+  assignedToAccountId  String?      @db.Uuid
+  managementNote       String?
+
+  createdAt            DateTime     @default(now())
+  createdByAccountId   String?      @db.Uuid
+  updatedAt            DateTime     @updatedAt
+  updatedByAccountId   String?      @db.Uuid
+
+  lead                 Lead         @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  assignedTo           UserAccount? @relation("LeadManagementAssignee", fields: [assignedToAccountId], references: [id], onDelete: SetNull)
+  createdBy            UserAccount? @relation("LeadManagementCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+  updatedBy            UserAccount? @relation("LeadManagementUpdatedBy", fields: [updatedByAccountId], references: [id], onDelete: SetNull)
+
+  @@index([assignedToAccountId])
+}
+
+model Contact {
+  id                   String       @id @default(uuid()) @db.Uuid
+  name                 String       @db.VarChar(200)
+  phone                String?      @db.VarChar(40)
+  phoneNormalized      String?      @db.VarChar(40)
+  email                String?      @db.VarChar(254)
+  emailNormalized      String?      @db.VarChar(254)
+  city                 String?      @db.VarChar(120)
+  state                String?      @db.VarChar(120)
+  address              String?
+
+  createdAt            DateTime     @default(now())
+  createdByAccountId   String?      @db.Uuid
+  updatedAt            DateTime     @updatedAt
+  updatedByAccountId   String?      @db.Uuid
+  deletedAt            DateTime?
+  deletedByAccountId   String?      @db.Uuid
+
+  createdBy            UserAccount? @relation("ContactCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+  updatedBy            UserAccount? @relation("ContactUpdatedBy", fields: [updatedByAccountId], references: [id], onDelete: SetNull)
+
+  leads                LeadContact[]
+  clientContacts       ClientContact[]
+  projectContacts      ProjectContact[]
+
+  @@index([phoneNormalized])
+  @@index([emailNormalized])
+  @@index([name])
+  @@index([deletedAt])
+}
+
+model LeadContact {
+  id                   String          @id @default(uuid()) @db.Uuid
+  leadId               String          @db.Uuid
+  contactId            String          @db.Uuid
+  role                 LeadContactRole @default(OTHER)
+  isPrimary            Boolean         @default(false)
+
+  createdAt            DateTime        @default(now())
+  createdByAccountId   String?         @db.Uuid
+
+  lead                 Lead            @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  contact              Contact         @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  createdBy            UserAccount?    @relation("LeadContactCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+
+  @@unique([leadId, contactId])
+  @@index([contactId])
+  @@index([leadId, isPrimary])
+}
+
+model LeadFile {
+  id                   String       @id @default(uuid()) @db.Uuid
+  leadId               String       @db.Uuid
+  category             String       @db.VarChar(80)
+  storageKey           String       @unique @db.VarChar(500)
+  originalName         String       @db.VarChar(255)
+  mimeType             String       @db.VarChar(120)
+  sizeBytes            BigInt
+  uploadedByAccountId  String?      @db.Uuid
+
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+  updatedByAccountId   String?      @db.Uuid
+  deletedAt            DateTime?
+  deletedByAccountId   String?      @db.Uuid
+
+  lead                 Lead         @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  uploadedBy           UserAccount? @relation("LeadFileUploadedBy", fields: [uploadedByAccountId], references: [id], onDelete: SetNull)
+  archivedBy           UserAccount? @relation("LeadFileArchivedBy", fields: [deletedByAccountId], references: [id], onDelete: SetNull)
+  projectFiles         ProjectFile[]
+  budgetaries          LeadBudgetary[]
+
+  @@index([leadId, category, deletedAt])
+  @@index([createdAt])
+}
+
+model LeadBudgetary {
+  id                  String       @id @default(uuid()) @db.Uuid
+  leadId              String       @db.Uuid
+  budgetaryId         String       @db.VarChar(50)
+  serviceTo           String       @db.VarChar(255)
+  category            String       @db.VarChar(120)
+  budgetaryDate       String       @db.VarChar(50)
+  fileId              String?      @db.Uuid
+  version             Int          @default(1)
+  status              String       @default("ACTIVE") @db.VarChar(50) // ACTIVE, SUPERSEDED, ARCHIVED
+  formData            Json
+  calculation         Json
+  totalAmount         Decimal      @db.Decimal(14, 2)
+  notes               String?
+
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  createdByAccountId  String?      @db.Uuid
+  archivedAt          DateTime?
+  archivedByAccountId String?      @db.Uuid
+
+  lead                Lead         @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  file                LeadFile?    @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  createdBy           UserAccount? @relation("LeadBudgetaryCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+  archivedBy          UserAccount? @relation("LeadBudgetaryArchivedBy", fields: [archivedByAccountId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, status, createdAt])
+  @@index([budgetaryId])
+  @@index([createdAt])
+}
+
+model LeadFollowUp {
+  id                   String             @id @default(uuid()) @db.Uuid
+  leadId               String             @db.Uuid
+  assignedToAccountId  String?            @db.Uuid
+  dueAt                DateTime?
+  status               LeadFollowUpStatus @default(PENDING)
+  note                 String?
+  outcome              String?            @db.VarChar(120)
+
+  completedAt          DateTime?
+  completedByAccountId String?            @db.Uuid
+
+  createdAt            DateTime           @default(now())
+  createdByAccountId   String?            @db.Uuid
+  updatedAt            DateTime           @updatedAt
+  updatedByAccountId   String?            @db.Uuid
+
+  lead                 Lead               @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  assignedTo           UserAccount?        @relation("FollowUpAssignee", fields: [assignedToAccountId], references: [id], onDelete: SetNull)
+  createdBy            UserAccount?        @relation("FollowUpCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+  updatedBy            UserAccount?        @relation("FollowUpUpdatedBy", fields: [updatedByAccountId], references: [id], onDelete: SetNull)
+  completedBy          UserAccount?        @relation("FollowUpCompletedBy", fields: [completedByAccountId], references: [id], onDelete: SetNull)
+
+  @@index([status, dueAt])
+  @@index([assignedToAccountId, status, dueAt])
+  @@index([leadId, status, dueAt])
+}
+
+model LeadMeeting {
+  id                   String           @id @default(uuid()) @db.Uuid
+  leadId               String           @db.Uuid
+  title                String           @db.VarChar(200)
+  description          String?
+  startsAt             DateTime
+  endsAt               DateTime
+  location             String?
+  meetingUrl           String?
+  status               LeadMeetingStatus @default(SCHEDULED)
+  organizerAccountId   String?          @db.Uuid
+
+  createdAt            DateTime         @default(now())
+  createdByAccountId   String?          @db.Uuid
+  updatedAt            DateTime         @updatedAt
+  updatedByAccountId   String?          @db.Uuid
+
+  lead                 Lead             @relation(fields: [leadId], references: [id], onDelete: Restrict)
+  organizer            UserAccount?     @relation("MeetingOrganizer", fields: [organizerAccountId], references: [id], onDelete: SetNull)
+  attendees            LeadMeetingAttendee[]
+
+  @@index([leadId, startsAt])
+  @@index([startsAt, status])
+}
+
+model LeadMeetingAttendee {
+  id                   String                 @id @default(uuid()) @db.Uuid
+  meetingId            String                 @db.Uuid
+  accountId            String                 @db.Uuid
+  invitationStatus     MeetingInvitationStatus @default(INVITED)
+  invitedAt            DateTime               @default(now())
+  respondedAt          DateTime?
+
+  invitedByAccountId   String?                @db.Uuid
+
+  meeting              LeadMeeting            @relation(fields: [meetingId], references: [id], onDelete: Restrict)
+  account              UserAccount            @relation("MeetingAttendeeAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  invitedBy            UserAccount?           @relation("MeetingAttendeeInvitedBy", fields: [invitedByAccountId], references: [id], onDelete: SetNull)
+
+  @@unique([meetingId, accountId])
+  @@index([accountId, invitationStatus])
+}
+
+model CustomFieldOption {
+  id        String   @id @default(uuid()) @db.Uuid
+  category  String   @db.VarChar(60)
+  key       String   @db.VarChar(100)
+  label     String   @db.VarChar(150)
+  color       String?  @db.VarChar(50)
+  managedType String?  @default("UNMANAGED") @db.VarChar(50)
+  expenseType String?  @db.VarChar(50)
+  creditType  String?  @db.VarChar(50)
+  sortOrder   Int      @default(0)
+  isSystem  Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([category, key])
+  @@index([category, sortOrder])
+  @@index([category, expenseType])
+  @@index([category, creditType])
+}
+
+model Client {
+  id                  String          @id @default(uuid()) @db.Uuid
+  clientId            String          @unique @db.VarChar(50)
+  name                String          @db.VarChar(200)
+  registeredDate      DateTime?       @db.Date
+  type                String          @default("Individual") @db.VarChar(60)
+  phone               String?         @db.VarChar(40)
+  email               String?         @db.VarChar(254)
+  gstNumber           String?         @db.VarChar(30)
+  address             String?
+  city                String?         @db.VarChar(120)
+  state               String?         @db.VarChar(120)
+  status              String          @default("Active") @db.VarChar(50)
+  notes               String?
+
+  createdAt           DateTime        @default(now())
+  createdByAccountId  String?         @db.Uuid
+  updatedAt           DateTime        @updatedAt
+  updatedByAccountId  String?         @db.Uuid
+  deletedAt           DateTime?
+
+  createdBy           UserAccount?    @relation("ClientCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+  updatedBy           UserAccount?    @relation("ClientUpdatedBy", fields: [updatedByAccountId], references: [id], onDelete: SetNull)
+
+  contacts            ClientContact[]
+  files               ClientFile[]
+  projects            Project[]
+
+  @@index([clientId])
+  @@index([name])
+  @@index([phone])
+  @@index([status, deletedAt])
+  @@index([createdAt])
+}
+
+model ClientContact {
+  id                  String       @id @default(uuid()) @db.Uuid
+  clientId            String       @db.Uuid
+  contactId           String       @db.Uuid
+  role                String       @default("Client Contact") @db.VarChar(80)
+  isPrimary           Boolean      @default(false)
+
+  createdAt           DateTime     @default(now())
+
+  client              Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  contact             Contact      @relation(fields: [contactId], references: [id], onDelete: Restrict)
+
+  @@unique([clientId, contactId])
+  @@index([clientId, isPrimary])
+}
+
+model ClientFile {
+  id                  String       @id @default(uuid()) @db.Uuid
+  clientId            String       @db.Uuid
+  category            String       @db.VarChar(80)
+  storageKey          String       @db.VarChar(500)
+  originalName        String       @db.VarChar(255)
+  mimeType            String       @db.VarChar(120)
+  sizeBytes           BigInt
+  uploadedByAccountId String?      @db.Uuid
+  createdAt           DateTime     @default(now())
+  deletedAt           DateTime?
+
+  client              Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  uploadedBy          UserAccount? @relation("ClientFileUploadedBy", fields: [uploadedByAccountId], references: [id], onDelete: SetNull)
+
+  @@index([clientId, category, deletedAt])
+}
+
+model Project {
+  id                  String           @id @default(uuid()) @db.Uuid
+  projectId           String           @unique @db.VarChar(50)
+  name                String           @db.VarChar(200)
+  clientId            String?          @db.Uuid
+  leadId              String?          @db.Uuid
+  category            String           @default("Wedding") @db.VarChar(80)
+  startDate           DateTime?        @db.Date
+  endDate             DateTime?        @db.Date
+  daysCount           String?          @db.VarChar(50)
+  location            String?          @db.VarChar(200)
+  status              String           @default("Upcoming") @db.VarChar(50)
+  saleValue           Decimal          @default(0) @db.Decimal(14, 2)
+  description         String?
+  notes               String?
+
+  createdAt           DateTime         @default(now())
+  createdByAccountId  String?          @db.Uuid
+  updatedAt           DateTime         @updatedAt
+  updatedByAccountId  String?          @db.Uuid
+  deletedAt           DateTime?
+
+  client              Client?          @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  lead                Lead?            @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  createdBy           UserAccount?     @relation("ProjectCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+  updatedBy           UserAccount?     @relation("ProjectUpdatedBy", fields: [updatedByAccountId], references: [id], onDelete: SetNull)
+
+  contacts            ProjectContact[]
+  members             ProjectMember[]
+  files               ProjectFile[]
+  activities          ProjectActivity[]
+  expenses            ExpenseRecord[]
+  credits             CreditRecord[]
+  dailyWageEntries    DailyWageEntry[]
+  wageRecords         WageRecord[]
+
+  @@index([projectId])
+  @@index([name])
+  @@index([clientId])
+  @@index([leadId])
+  @@index([status, deletedAt])
+  @@index([startDate])
+  @@index([createdAt])
+}
+
+model ProjectContact {
+  id                  String       @id @default(uuid()) @db.Uuid
+  projectId           String       @db.Uuid
+  contactId           String       @db.Uuid
+  role                String       @default("Site Contact") @db.VarChar(80)
+  isPrimary           Boolean      @default(false)
+
+  createdAt           DateTime     @default(now())
+
+  project             Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  contact             Contact      @relation(fields: [contactId], references: [id], onDelete: Restrict)
+
+  @@unique([projectId, contactId])
+  @@index([projectId, isPrimary])
+}
+
+model ProjectMember {
+  id                  String       @id @default(uuid()) @db.Uuid
+  projectId           String       @db.Uuid
+  employeeId          String       @db.Uuid
+  role                String       @default("Crew") @db.VarChar(80)
+  notes               String?
+
+  createdAt           DateTime     @default(now())
+
+  project             Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  employee            Employee     @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@unique([projectId, employeeId])
+  @@index([projectId])
+  @@index([employeeId])
+}
+
+model ProjectFile {
+  id                  String       @id @default(uuid()) @db.Uuid
+  projectId           String       @db.Uuid
+  leadFileId          String?      @db.Uuid
+  category            String       @default("General") @db.VarChar(80)
+  storageKey          String       @db.VarChar(500)
+  originalName        String       @db.VarChar(255)
+  mimeType            String       @db.VarChar(120)
+  sizeBytes           BigInt
+  uploadedByAccountId String?      @db.Uuid
+
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  updatedByAccountId  String?      @db.Uuid
+  deletedAt           DateTime?
+  deletedByAccountId  String?      @db.Uuid
+
+  project             Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  leadFile            LeadFile?    @relation(fields: [leadFileId], references: [id], onDelete: SetNull)
+  uploadedBy          UserAccount? @relation("ProjectFileUploadedBy", fields: [uploadedByAccountId], references: [id], onDelete: SetNull)
+  deletedBy           UserAccount? @relation("ProjectFileDeletedBy", fields: [deletedByAccountId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, category, deletedAt])
+  @@index([leadFileId])
+  @@index([storageKey])
+}
+
+model ProjectActivity {
+  id                  String       @id @default(uuid()) @db.Uuid
+  projectId           String       @db.Uuid
+  type                String       @db.VarChar(80)
+  occurredAt          DateTime     @default(now())
+  note                String?
+  previousStatus      String?      @db.VarChar(50)
+  newStatus           String?      @db.VarChar(50)
+  metadata            Json?
+
+  createdAt           DateTime     @default(now())
+  createdByAccountId  String?      @db.Uuid
+
+  project             Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy           UserAccount? @relation("ProjectActivityCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, occurredAt])
+}
+
+// ─── FINANCE & EXPENSE MANAGEMENT ─────────────────────────────────────
+
+enum ExpenseStatus {
+  SUBMITTED
+  MARKED
+  RESUBMITTED
+  APPROVED
+  REJECTED
+}
+
+model ExpenseRecord {
+  id                  String              @id @default(uuid()) @db.Uuid
+  code                String?             @unique @db.VarChar(30)
+  date                DateTime            @db.Date
+
+  paidByEmployeeId    String?             @db.Uuid
+  paidByCompany       Boolean             @default(false)
+  recipientEmployeeId String?             @db.Uuid
+  recipientName       String?             @db.VarChar(200)
+
+  projectId           String?             @db.Uuid
+  periodicBillId      String?             @db.Uuid
+
+  categoryKey         String              @db.VarChar(80)
+  particular          String              @db.VarChar(255)
+  amount              Decimal             @db.Decimal(12, 2)
+  transactionCharge   Decimal             @default(0) @db.Decimal(10, 2)
+  paymentMode         String              @default("UPI") @db.VarChar(50)
+  location            String?             @db.VarChar(120)
+
+  productPhotoKey     String?             @db.VarChar(500)
+  invoicePhotoKey     String?             @db.VarChar(500)
+  paymentReceiptKey   String?             @db.VarChar(500)
+
+  latePenalty         Decimal             @default(0) @db.Decimal(10, 2)
+  remarks             String?
+
+  status              ExpenseStatus       @default(SUBMITTED)
+  markingReason       String?
+  markedAt            DateTime?
+  markedByAccountId   String?             @db.Uuid
+  approvedAt          DateTime?
+  approvedByAccountId String?             @db.Uuid
+
+  createdFrom         String              @default("WEB") @db.VarChar(30)
+  createdByAccountId  String?             @db.Uuid
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  deletedAt           DateTime?
+
+  paidByEmployee      Employee?           @relation("ExpensePaidBy", fields: [paidByEmployeeId], references: [id], onDelete: SetNull)
+  recipientEmployee   Employee?           @relation("ExpenseRecipient", fields: [recipientEmployeeId], references: [id], onDelete: SetNull)
+  project             Project?            @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  periodicBill        PeriodicBill?       @relation("PeriodicBillExpenses", fields: [periodicBillId], references: [id], onDelete: SetNull)
+  markedBy            UserAccount?        @relation("ExpenseMarkedBy", fields: [markedByAccountId], references: [id], onDelete: SetNull)
+  approvedBy          UserAccount?        @relation("ExpenseApprovedBy", fields: [approvedByAccountId], references: [id], onDelete: SetNull)
+  createdBy           UserAccount?        @relation("ExpenseCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+  logs                ExpenseApprovalLog[]
+
+  @@index([date])
+  @@index([paidByEmployeeId])
+  @@index([projectId])
+  @@index([periodicBillId])
+  @@index([status, deletedAt])
+  @@index([categoryKey])
+}
+
+model ExpenseApprovalLog {
+  id                  String              @id @default(uuid()) @db.Uuid
+  expenseId           String              @db.Uuid
+  action              ExpenseStatus
+  reason              String?
+  actorAccountId      String?             @db.Uuid
+  actorName           String              @db.VarChar(150)
+  createdAt           DateTime            @default(now())
+
+  expense             ExpenseRecord       @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  actor               UserAccount?        @relation("ExpenseLogActor", fields: [actorAccountId], references: [id], onDelete: SetNull)
+
+  @@index([expenseId])
+}
+
+model EmployeeOpeningBalance {
+  id                  String              @id @default(uuid()) @db.Uuid
+  employeeId          String              @unique @db.Uuid
+  openingBalance      Decimal             @default(0) @db.Decimal(12, 2)
+  updatedAt           DateTime            @updatedAt
+
+  employee            Employee            @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
+
+// ─── HRM SALARY MANAGEMENT ──────────────────────────────────────────
+
+model EmployeeSalaryProfile {
+  id                  String                @id @default(uuid()) @db.Uuid
+  employeeId          String                @unique @db.Uuid
+  baseMonthlySalary   Decimal               @default(0) @db.Decimal(12, 2)
+  openingBalance      Decimal               @default(0) @db.Decimal(12, 2) // Historical offset
+  openingBalanceDate  DateTime?             @db.Date
+  salaryDay           Int                   @default(1) // Preferred payout day (e.g. 1st of month)
+  paymentMethod       String                @default("Bank Transfer") @db.VarChar(50)
+  bankName            String?               @db.VarChar(120)
+  ifscCode            String?               @db.VarChar(20)
+  accountNumber       String?               @db.VarChar(50)
+  uan                 String?               @db.VarChar(30)
+  pfNumber            String?               @db.VarChar(30)
+  esicNumber          String?               @db.VarChar(30)
+  notes               String?
+
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  employee            Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  records             SalaryRecord[]
+  payrollRecords      PayrollRecord[]
+
+  @@index([employeeId])
+}
+
+enum SalaryRecordType {
+  HIRED
+  SALARY_UPDATE
+  PAYROLL
+  TURNOVER
+  ADJUSTMENT
+}
+
+model SalaryRecord {
+  id                  String                @id @default(uuid()) @db.Uuid
+  salaryProfileId     String                @db.Uuid
+  employeeId          String                @db.Uuid
+  date                DateTime              @db.Date
+  type                SalaryRecordType
+  salary              Decimal?              @db.Decimal(12, 2) // Base salary at time of event
+  amount              Decimal?              @db.Decimal(12, 2) // Accrued or adjusted amount
+  remarks             String?
+  payrollRecordId     String?               @unique @db.Uuid
+
+  createdAt           DateTime              @default(now())
+  createdByAccountId  String?               @db.Uuid
+
+  salaryProfile       EmployeeSalaryProfile @relation(fields: [salaryProfileId], references: [id], onDelete: Cascade)
+  employee            Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  payrollRecord       PayrollRecord?        @relation(fields: [payrollRecordId], references: [id], onDelete: SetNull)
+  createdBy           UserAccount?          @relation("SalaryRecordCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId, date])
+  @@index([type])
+}
+
+model PayrollRecord {
+  id                  String                @id @default(uuid()) @db.Uuid
+  salaryProfileId     String                @db.Uuid
+  employeeId          String                @db.Uuid
+  periodDate          DateTime              @db.Date // e.g. 2026-10-31
+  month               Int                   // 1-12
+  year                Int                   // e.g. 2026
+  totalDaysInMonth    Int                   // 28, 29, 30, 31
+
+  // Attendance Days
+  fullDays            Decimal               @default(0) @db.Decimal(5, 2)
+  halfDays            Decimal               @default(0) @db.Decimal(5, 2)
+  offDays             Decimal               @default(0) @db.Decimal(5, 2)
+  paidLeave           Decimal               @default(0) @db.Decimal(5, 2)
+  paidDays            Decimal               @default(0) @db.Decimal(5, 2)
+  unpaidDays          Decimal               @default(0) @db.Decimal(5, 2)
+
+  // Calculations
+  dailyWage           Decimal               @default(0) @db.Decimal(12, 2)
+  grossWages          Decimal               @default(0) @db.Decimal(12, 2)
+  overtime            Decimal               @default(0) @db.Decimal(12, 2)
+  penalties           Decimal               @default(0) @db.Decimal(12, 2)
+  extras              Decimal               @default(0) @db.Decimal(12, 2)
+  grossEarnings       Decimal               @default(0) @db.Decimal(12, 2)
+  loanAdvanceDeduction Decimal              @default(0) @db.Decimal(12, 2)
+  fundPenalty         Decimal               @default(0) @db.Decimal(12, 2)
+  arrears             Decimal               @default(0) @db.Decimal(12, 2)
+  toPay               Decimal               @default(0) @db.Decimal(12, 2) // Net payable
+
+  // Payout Details
+  paymentMethod       String?               @db.VarChar(50)
+  bankName            String?               @db.VarChar(120)
+  ifscCode            String?               @db.VarChar(20)
+
+  createdAt           DateTime              @default(now())
+  createdByAccountId  String?               @db.Uuid
+  updatedAt           DateTime              @updatedAt
+
+  salaryProfile       EmployeeSalaryProfile @relation(fields: [salaryProfileId], references: [id], onDelete: Cascade)
+  employee            Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  salaryRecord        SalaryRecord?
+  createdBy           UserAccount?          @relation("PayrollRecordCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+
+  @@unique([employeeId, year, month])
+  @@index([year, month])
+  @@index([employeeId])
+}
+
+// ─── HRM WAGES MANAGEMENT (DAILY WAGES) ─────────────────────────────
+
+model EmployeeWageProfile {
+  id                  String                @id @default(uuid()) @db.Uuid
+  employeeId          String                @unique @db.Uuid
+  hourlyRate          Decimal               @default(0) @db.Decimal(12, 2)
+  standardDailyHours  Decimal               @default(8) @db.Decimal(5, 2)
+  overtimeHourlyRate  Decimal?              @db.Decimal(12, 2)
+  openingBalance      Decimal               @default(0) @db.Decimal(12, 2)
+  openingBalanceDate  DateTime?             @db.Date
+  paymentMethod       String                @default("Bank Transfer") @db.VarChar(50)
+  bankName            String?               @db.VarChar(120)
+  ifscCode            String?               @db.VarChar(20)
+  accountNumber       String?               @db.VarChar(50)
+  notes               String?
+
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  employee            Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  dailyEntries        DailyWageEntry[]
+  wageRecords         WageRecord[]
+
+  @@index([employeeId])
+}
+
+enum WageRecordType {
+  DAILY_WAGE
+  PAYMENT
+  ADJUSTMENT
+  OPENING_BALANCE
+}
+
+model DailyWageEntry {
+  id                  String                @id @default(uuid()) @db.Uuid
+  wageProfileId       String                @db.Uuid
+  employeeId          String                @db.Uuid
+  projectId           String?               @db.Uuid
+  date                DateTime              @db.Date
+
+  hourlyRate          Decimal               @default(0) @db.Decimal(12, 2)
+  standardHours       Decimal               @default(0) @db.Decimal(5, 2)
+  overtimeHours       Decimal               @default(0) @db.Decimal(5, 2)
+  totalHours          Decimal               @default(0) @db.Decimal(5, 2)
+
+  standardWage        Decimal               @default(0) @db.Decimal(12, 2)
+  overtimePay         Decimal               @default(0) @db.Decimal(12, 2)
+  offDayPay           Decimal               @default(0) @db.Decimal(12, 2)
+  adjustment          Decimal               @default(0) @db.Decimal(12, 2)
+  penalties           Decimal               @default(0) @db.Decimal(12, 2)
+  grossWage           Decimal               @default(0) @db.Decimal(12, 2)
+  advanceDeduction    Decimal               @default(0) @db.Decimal(12, 2)
+  fundPenalty         Decimal               @default(0) @db.Decimal(12, 2)
+  netWage             Decimal               @default(0) @db.Decimal(12, 2) // To Pay
+
+  remarks             String?
+  status              String                @default("APPROVED") @db.VarChar(30)
+
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  createdByAccountId  String?               @db.Uuid
+
+  wageProfile         EmployeeWageProfile   @relation(fields: [wageProfileId], references: [id], onDelete: Cascade)
+  employee            Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  project             Project?              @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdBy           UserAccount?          @relation("DailyWageCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+  wageRecord          WageRecord?
+
+  @@index([employeeId, date])
+  @@index([projectId, date])
+  @@index([date])
+}
+
+model WageRecord {
+  id                  String                @id @default(uuid()) @db.Uuid
+  wageProfileId       String                @db.Uuid
+  employeeId          String                @db.Uuid
+  dailyWageEntryId    String?               @unique @db.Uuid
+  projectId           String?               @db.Uuid
+
+  date                DateTime              @db.Date
+  type                WageRecordType
+  amount              Decimal               @default(0) @db.Decimal(12, 2) // Accrued earning (Credit)
+  amountPaid          Decimal               @default(0) @db.Decimal(12, 2) // Disbursed payout (Debit)
+
+  paymentMethod       String?               @db.VarChar(50)
+  referenceNumber     String?               @db.VarChar(100)
+  remarks             String?
+
+  createdAt           DateTime              @default(now())
+  createdByAccountId  String?               @db.Uuid
+
+  wageProfile         EmployeeWageProfile   @relation(fields: [wageProfileId], references: [id], onDelete: Cascade)
+  employee            Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  dailyWageEntry      DailyWageEntry?       @relation(fields: [dailyWageEntryId], references: [id], onDelete: Cascade)
+  project             Project?              @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdBy           UserAccount?          @relation("WageRecordCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId, date])
+  @@index([type])
+  @@index([date])
+}
+
+// ─── PERIODIC BILLS MANAGEMENT ────────────────────────────────────────
+
+enum PeriodicBillStatus {
+  ACTIVE
+  DISCONTINUED
+  UPCOMING
+}
+
+enum PeriodicBillRecordType {
+  INITIAL
+  BILL
+  INCREMENT
+  DISCONTINUED
+  ADJUSTMENT
+}
+
+model PeriodicBill {
+  id                  String              @id @default(uuid()) @db.Uuid
+  billNumber          Int                 @unique @default(autoincrement())
+  name                String              @db.VarChar(200)
+  categoryKey         String              @db.VarChar(80)
+  categoryCode        Int?
+
+  billingDay          Int                 @default(1)
+  periodMonths        Decimal             @default(1.00) @db.Decimal(4, 2)
+  monthlyAmount       Decimal             @default(0) @db.Decimal(12, 2)
+  securityDeposit     Decimal             @default(0) @db.Decimal(12, 2)
+
+  vendorPayee         String?             @db.VarChar(200)
+  location            String?             @db.VarChar(120)
+  status              PeriodicBillStatus  @default(ACTIVE)
+
+  startDate           DateTime?           @db.Date
+  discontinuedDate    DateTime?           @db.Date
+  remarks             String?
+
+  createdAt           DateTime            @default(now())
+  createdByAccountId  String?             @db.Uuid
+  updatedAt           DateTime            @updatedAt
+  deletedAt           DateTime?
+
+  createdBy           UserAccount?        @relation("PeriodicBillCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+  records             PeriodicBillRecord[]
+  expenses            ExpenseRecord[]     @relation("PeriodicBillExpenses")
+
+  @@index([categoryKey])
+  @@index([status, deletedAt])
+  @@index([billingDay])
+}
+
+model PeriodicBillRecord {
+  id                  String                  @id @default(uuid()) @db.Uuid
+  periodicBillId      String                  @db.Uuid
+  date                DateTime                @db.Date
+  type                PeriodicBillRecordType  @default(BILL)
+  amount              Decimal                 @default(0) @db.Decimal(12, 2)
+  periodMonths        Decimal                 @default(1.00) @db.Decimal(4, 2)
+  remarks             String?
+
+  entryBy             String?                 @db.VarChar(100)
+  createdByAccountId  String?                 @db.Uuid
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+
+  periodicBill        PeriodicBill            @relation(fields: [periodicBillId], references: [id], onDelete: Cascade)
+  createdBy           UserAccount?            @relation("PeriodicBillRecordCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+
+  @@index([periodicBillId, date])
+  @@index([type])
+  @@index([date])
+}
+
+model CreditRecord {
+  id                  String              @id @default(uuid()) @db.Uuid
+  code                String?             @unique @db.VarChar(30)
+  date                DateTime            @db.Date
+
+  receivedFrom        String              @db.VarChar(200)
+  fromEmployeeId      String?             @db.Uuid
+  projectId           String?             @db.Uuid
+
+  categoryKey         String              @db.VarChar(80)
+  particular          String?             @db.VarChar(255)
+  amount              Decimal             @db.Decimal(12, 2)
+  transactionCharge   Decimal             @default(0) @db.Decimal(10, 2)
+  paymentMode         String              @default("NEFT") @db.VarChar(50)
+  location            String?             @db.VarChar(120)
+
+  receiptPhotoKey     String?             @db.VarChar(500)
+  remarks             String?
+
+  status              String              @default("CONFIRMED") @db.VarChar(30)
+
+  createdFrom         String              @default("APP") @db.VarChar(30)
+  createdByAccountId  String?             @db.Uuid
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  deletedAt           DateTime?
+
+  fromEmployee        Employee?           @relation("CreditFromEmployee", fields: [fromEmployeeId], references: [id], onDelete: SetNull)
+  project             Project?            @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  createdBy           UserAccount?        @relation("CreditCreatedBy", fields: [createdByAccountId], references: [id], onDelete: SetNull)
+  logs                CreditRecordLog[]
+
+  @@index([date])
+  @@index([categoryKey])
+  @@index([projectId])
+  @@index([fromEmployeeId])
+  @@index([status, deletedAt])
+}
+
+model CreditRecordLog {
+  id                  String              @id @default(uuid()) @db.Uuid
+  creditId            String              @db.Uuid
+  action              String              @db.VarChar(50)
+  changes             Json?
+  reason              String?
+  actorAccountId      String?             @db.Uuid
+  actorName           String              @db.VarChar(150)
+  createdAt           DateTime            @default(now())
+
+  credit              CreditRecord        @relation(fields: [creditId], references: [id], onDelete: Cascade)
+  actor               UserAccount?        @relation("CreditLogActor", fields: [actorAccountId], references: [id], onDelete: SetNull)
+
+  @@index([creditId])
+}
+
+model CompanyOpeningBalance {
+  id             String    @id @default(uuid()) @db.Uuid
+  accountName    String    @default("Current Account") @db.VarChar(100)
+  asOfDate       DateTime  @db.Date
+  openingBalance Decimal   @default(0) @db.Decimal(14, 2)
+  charges        Decimal   @default(0) @db.Decimal(10, 2)
+  remarks        String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([accountName])
+}
